@@ -2,25 +2,21 @@ print("Rock...")
 print("Paper...")
 print("Scissor...")
 
-player_one = input("Player 1, Make your move:")
-player_two = input("Player 2, Make your move:")
+valid_moves = {"rock", "paper", "scissors"}
+winning_moves = {
+    ("rock", "scissors"),
+    ("paper", "rock"),
+    ("scissors", "paper"),
+}
 
-if player_one == player_two:
+player_one = input("Player 1, make your move: ").strip().lower()
+player_two = input("Player 2, make your move: ").strip().lower()
+
+if player_one not in valid_moves or player_two not in valid_moves:
+    print("Please enter rock, paper, or scissors.")
+elif player_one == player_two:
     print("Draw")
-elif player_one == "rock":
-    if player_two == "scissors":
-        print("Player 1 WON!")
-    elif player_two == "papers":
-        print("Palyer 2 WON")
-elif player_one == "papers":
-    if player_two == "rock":
-        print("Palyer 1 WON")
-    elif player_two == "scissors":
-        print("Palyer 2 WON")
-elif player_one == "scissors":
-    if player_two == "rock":
-        print("Palyer 2 WON")
-    elif player_two == "papers":
-        print("Palyer 1 WON")
+elif (player_one, player_two) in winning_moves:
+    print("Player 1 wins!")
 else:
-    print("Something Wrong!")
+    print("Player 2 wins!")

@@ -2,7 +2,12 @@ import requests
 
 url = "https://icanhazdadjoke.com/"
 
-response = requests.get(url, headers = {'Accept': "application/json"})
+response = requests.get(
+    url,
+    headers={"Accept": "application/json"},
+    timeout=10,
+)
+response.raise_for_status()
 
 data = response.json()
 

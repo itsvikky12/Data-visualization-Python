@@ -1,7 +1,8 @@
 import requests
 
-url = "http://google.com"
+url = "https://www.google.com"
 
-response = requests.get(url)
+response = requests.get(url, timeout=10)
+response.raise_for_status()
 
 print(response.status_code)

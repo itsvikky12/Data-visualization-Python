@@ -1,4 +1,6 @@
-file = open('story.txt')
+from pathlib import Path
 
-print(type(file))
-print(file.read())
+story_path = Path(__file__).with_name("story.txt")
+with story_path.open(encoding="utf-8") as story_file:
+    print(type(story_file))
+    print(story_file.read())
