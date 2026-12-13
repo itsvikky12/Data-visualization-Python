@@ -18,4 +18,5 @@ ENV/
 env/
 
 # Editor directories
-.vscode/
+config.bat
+node_modules
