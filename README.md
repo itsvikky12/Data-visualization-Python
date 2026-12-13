@@ -24,7 +24,7 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
-Open notebooks in VS Code with the Jupyter extension or another Jupyter front end. Some older lesson notebooks read data files by filename, so set their working directory to the folder containing the dataset.
+Open notebooks in VS Code with the Jupyter extension or another Jupyter front end. Some older lesson notebooks read data files by filename, so set their working directory to the folder containing the dataset. Seaborn's sample-data examples may need an internet connection the first time they download a dataset.
 
 ## Check the project
 

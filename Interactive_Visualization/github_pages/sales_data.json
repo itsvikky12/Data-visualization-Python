@@ -1,0 +1,14 @@
+[
+  {"month":"2025-01","North":28200,"South":21800,"East":24500,"West":30100},
+  {"month":"2025-02","North":29100,"South":22500,"East":25100,"West":30900},
+  {"month":"2025-03","North":30500,"South":23400,"East":26300,"West":32200},
+  {"month":"2025-04","North":31200,"South":24000,"East":27100,"West":33100},
+  {"month":"2025-05","North":32600,"South":25100,"East":28300,"West":34800},
+  {"month":"2025-06","North":32000,"South":24600,"East":27900,"West":34000},
+  {"month":"2025-07","North":33800,"South":25900,"East":29100,"West":35900},
+  {"month":"2025-08","North":34600,"South":26600,"East":29900,"West":36800},
+  {"month":"2025-09","North":35200,"South":27100,"East":30500,"West":37700},
+  {"month":"2025-10","North":36900,"South":28400,"East":32100,"West":39500},
+  {"month":"2025-11","North":38400,"South":29600,"East":33500,"West":41200},
+  {"month":"2025-12","North":42100,"South":32400,"East":36700,"West":45200}
+]

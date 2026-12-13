@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Business Sales Explorer</title>
+  <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, sans-serif; color: #172033; }
+    body { max-width: 1050px; margin: 2rem auto; padding: 0 1rem; background: #f5f7fb; }
+    header, .panel { padding: 1rem 1.25rem; background: white; border-radius: 14px; }
+    header { margin-bottom: 1rem; }
+    .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1rem; }
+    .panel h2 { margin-top: .25rem; font-size: 1.1rem; }
+    svg { width: 100%; height: auto; overflow: visible; }
+    .axis text { fill: #5d6778; font-size: 11px; }
+    .axis path, .axis line { stroke: #d7dce5; }
+    .bar { fill: #3975d5; cursor: pointer; }
+    .bar:hover, .bar.selected { fill: #e07836; }
+    .line { fill: none; stroke: #3975d5; stroke-width: 3; }
+    .dot { fill: #e07836; stroke: white; stroke-width: 2; }
+    .tooltip { position: fixed; display: none; pointer-events: none; padding: .45rem .65rem; color: white; background: #172033; border-radius: 6px; font-size: .85rem; }
+    label { display: inline-flex; gap: .5rem; align-items: center; }
+    select { padding: .4rem; }
+    #status { color: #596579; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Business Sales Explorer</h1>
+    <p>Compare monthly revenue, filter a region, and click a bar to inspect its trend.</p>
+    <label for="region-filter">Region
+      <select id="region-filter"><option value="All">All regions</option></select>
+    </label>
+    <span id="status" role="status">Loading data…</span>
+  </header>
+  <main class="charts">
+    <section class="panel">
+      <h2 id="trend-title">Monthly revenue</h2>
+      <svg id="trend" viewBox="0 0 620 340" role="img" aria-label="Monthly revenue line chart"></svg>
+    </section>
+    <section class="panel">
+      <h2>Revenue by region (click a bar)</h2>
+      <svg id="regions" viewBox="0 0 620 340" role="img" aria-label="Revenue by region bar chart"></svg>
+    </section>
+  </main>
+  <div class="tooltip" id="tooltip" aria-hidden="true"></div>
+
+  <script>
+    const money = value => new Intl.NumberFormat("en-US", {
+      style: "currency", currency: "USD", maximumFractionDigits: 0
+    }).format(value);
+    const tooltip = d3.select("#tooltip");
+    const select = d3.select("#region-filter");
+    let rows = [];
+    let selectedRegion = "All";
+
+    function showTooltip(event, text) {
+      tooltip.style("display", "block").text(text)
+        .style("left", `${event.clientX + 12}px`).style("top", `${event.clientY + 12}px`);
+    }
+    function hideTooltip() { tooltip.style("display", "none"); }
+
+    function drawTrend() {
+      const svg = d3.select("#trend");
+      svg.selectAll("*").remove();
+      const margin = {top: 20, right: 22, bottom: 48, left: 76};
+      const width = 620 - margin.left - margin.right;
+      const height = 340 - margin.top - margin.bottom;
+      const chart = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
+      const values = rows.map(row => ({
+        month: d3.timeParse("%Y-%m")(row.month),
+        revenue: selectedRegion === "All" ? d3.sum(Object.values(row).slice(1)) : row[selectedRegion]
+      }));
+      const x = d3.scaleTime().domain(d3.extent(values, d => d.month)).range([0, width]);
+      const y = d3.scaleLinear().domain([0, d3.max(values, d => d.revenue) * 1.12]).nice().range([height, 0]);
+      chart.append("g").attr("class", "axis").attr("transform", `translate(0,${height})`)
+        .call(d3.axisBottom(x).ticks(6).tickFormat(d3.timeFormat("%b")));
+      chart.append("g").attr("class", "axis").call(d3.axisLeft(y).ticks(5).tickFormat(d => `$${d / 1000}k`));
+      chart.append("path").datum(values).attr("class", "line")
+        .attr("d", d3.line().x(d => x(d.month)).y(d => y(d.revenue)));
+      chart.selectAll("circle").data(values).join("circle").attr("class", "dot")
+        .attr("cx", d => x(d.month)).attr("cy", d => y(d.revenue)).attr("r", 5)
+        .on("pointermove", (event, d) => showTooltip(event, `${d3.timeFormat("%B %Y")(d.month)} · ${money(d.revenue)}`))
+        .on("pointerleave", hideTooltip);
+      svg.append("text").attr("x", 310).attr("y", 334).attr("text-anchor", "middle")
+        .attr("fill", "#596579").attr("font-size", 12).text("Month");
+    }
+
+    function drawRegions() {
+      const svg = d3.select("#regions");
+      svg.selectAll("*").remove();
+      const margin = {top: 20, right: 20, bottom: 48, left: 76};
+      const width = 620 - margin.left - margin.right;
+      const height = 340 - margin.top - margin.bottom;
+      const chart = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
+      const regions = Object.keys(rows[0]).filter(key => key !== "month");
+      const totals = regions.map(region => ({
+        region, revenue: d3.sum(rows, row => row[region])
+      }));
+      const x = d3.scaleBand().domain(regions).range([0, width]).padding(0.22);
+      const y = d3.scaleLinear().domain([0, d3.max(totals, d => d.revenue) * 1.12]).nice().range([height, 0]);
+      chart.append("g").attr("class", "axis").attr("transform", `translate(0,${height})`).call(d3.axisBottom(x));
+      chart.append("g").attr("class", "axis").call(d3.axisLeft(y).ticks(5).tickFormat(d => `$${d / 1000}k`));
+      chart.selectAll("rect").data(totals).join("rect")
+        .attr("class", d => d.region === selectedRegion ? "bar selected" : "bar")
+        .attr("x", d => x(d.region)).attr("y", d => y(d.revenue))
+        .attr("width", x.bandwidth()).attr("height", d => height - y(d.revenue))
+        .attr("tabindex", 0).attr("role", "button")
+        .attr("aria-label", d => `${d.region}: ${money(d.revenue)}. Activate to filter.`)
+        .on("pointermove", (event, d) => showTooltip(event, `${d.region} · ${money(d.revenue)}`))
+        .on("pointerleave", hideTooltip)
+        .on("click", (event, d) => setRegion(selectedRegion === d.region ? "All" : d.region))
+        .on("keydown", (event, d) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            setRegion(selectedRegion === d.region ? "All" : d.region);
+          }
+        });
+    }
+
+    function setRegion(region) {
+      selectedRegion = region;
+      select.property("value", region);
+      d3.select("#trend-title").text(region === "All" ? "Monthly revenue" : `Monthly revenue · ${region}`);
+      drawTrend();
+      drawRegions();
+    }
+
+    select.on("change", event => setRegion(event.target.value));
+    d3.json("sales_data.json").then(data => {
+      rows = data;
+      const regions = Object.keys(rows[0]).filter(key => key !== "month");
+      select.selectAll("option.region").data(regions).join("option")
+        .attr("class", "region").attr("value", d => d).text(d => d);
+      d3.select("#status").text(`${rows.length} months loaded · click a region bar to filter`);
+      drawTrend();
+      drawRegions();
+    }).catch(error => {
+      d3.select("#status").text("Could not load sales_data.json. Serve this folder over HTTP.");
+      console.error(error);
+    });
+  </script>
+</body>
+</html>
